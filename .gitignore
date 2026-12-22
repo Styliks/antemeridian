@@ -1,0 +1,29 @@
+# dependencies and build output
+node_modules/
+dist/
+out/
+
+# secrets and personal settings: NEVER commit these
+.env
+.env.*
+!.env.example
+settings.json
+briefings/
+briefing-latest.json
+test-briefing.json
+
+# big optional voice files (installed from inside the app or by the setup scripts)
+piper/
+voices/
+voice-pack/
+*.wav
+*.onnx
+*.onnx.json
+kokoro-test.wav
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

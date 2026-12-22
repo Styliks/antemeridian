@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Antemeridian</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; media-src blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<link rel="stylesheet" href="src/styles/app.css"></head>
+<body>
+<div id="app">
+ <header id="top">
+  <div id="brand"><span class="logo"><img alt="" src="assets/logo.png"></span><div><b>ANTEMERIDIAN</b><small id="subtitle">GEOPOLITICAL BRIEFING</small></div></div>
+  <nav id="tabs"><button id="t-globe" class="on">Globe view</button><button id="t-memo">Executive résumé</button></nav>
+  <div id="tools"><span id="status"></span><span class="pill" id="live">SAMPLE DATA</span><input id="search" type="search" placeholder="Search stories" aria-label="Search stories"><select id="archive" class="chip hide" aria-label="Briefing day"></select><button id="refresh" class="btn">Refresh</button><button id="gear" class="btn" aria-label="Settings">Settings</button></div>
+ </header>
+ <div id="audiobar">
+  <button id="prev" class="ib" aria-label="Previous story"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 6h2v12H6zM20 6v12L9.5 12z"/></svg></button>
+  <button id="play" class="round" aria-label="Play or pause"></button>
+  <button id="next" class="ib" aria-label="Next story"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16 6h2v12h-2zM4 6v12l10.5-6z"/></svg></button>
+  <div class="abinfo"><b id="abLabel">AI AUDIO BRIEFING</b><span id="abSub"></span></div>
+  <div id="wave" aria-hidden="true"></div>
+  <select id="rate" aria-label="Speed"><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+  <label class="vol" title="Volume"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 10v4h4l5 4V6L7 10z"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="vol" type="range" min="0" max="1" step=".05" value="1" aria-label="Volume"></label>
+  <select id="voice" aria-label="Voice"></select>
+ </div>
+ <main id="body">
+  <section id="v-globe" class="view on">
+   <aside id="nav">
+    <div class="sec">REGIONS</div><div id="regions"></div>
+    <div class="sec">TRENDING NARRATIVES</div><div id="types"></div>
+    <div class="sec">24H TIMELINE</div><div id="tl"><input id="hours" type="range" min="1" max="24" value="24" aria-label="Hours"><div><span>Older</span><span id="hoursLbl">Last 24 h</span></div></div>
+    <details id="srcs"><summary>Sources</summary><div id="srcList"></div></details>
+   </aside>
+   <div id="stage">
+    <div id="globe" aria-label="Interactive 3D globe"></div>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="caption" aria-live="off"></div>
+    <div id="hero"><span>THE LAST</span><strong><em>24</em> HOURS</strong></div>
+    <div id="gdot" class="hide"><i></i><span>GLOBAL</span></div>
+    <div id="cards">
+     <div class="hc"><div class="hh"><span class="lg" id="hcLogo"></span><b id="hcSrc"></b><span id="hcDate"></span></div><div class="hb"><h2 id="hcTitle"></h2><small id="hcMeta"></small></div></div>
+     <div class="pc"><div class="ph2"><i></i><b id="pcSrc"></b></div><img id="pcImg" alt=""></div>
+    </div>
+    <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+    <div id="pager"><button id="pp" aria-label="Previous">‹</button><span id="pn"></span><button id="pnx" aria-label="Next">›</button></div>
+   </div>
+   <aside id="side"><div id="memoCard" class="mcard"></div><div class="sec">DAILY RÉSUMÉ &amp; NEWS FEED</div><div id="feed"></div></aside>
+  </section>
+  <section id="v-memo" class="view"><div id="memoMain"></div><aside id="memoSide"></aside></section>
+ </main>
+ <div id="modal" class="hide" role="dialog" aria-modal="true" aria-label="Settings"><div class="mbox" id="mbox"></div></div>
+ <footer id="ticker"><span class="lbl">● LIVE NEWS</span><div class="tkwrap"><div id="tickTrack"></div></div></footer>
+</div>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="vendor/world.js"></script>
+<script src="src/data/mockBriefing.js"></script>
+<script src="src/data/dataLayer.js"></script>
+<script src="src/globe/geo.js"></script>
+<script src="src/globe/flags.js"></script>
+<script src="src/globe/effects.js"></script>
+<script src="src/globe/globe.js"></script>
+<script src="src/audio/speechText.js"></script>
+<script src="src/audio/audioPlayer.js"></script>
+<script src="src/ui/briefing.js"></script>
+</body></html>

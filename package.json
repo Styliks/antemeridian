@@ -1,0 +1,68 @@
+{
+  "name": "antemeridian",
+  "version": "0.1.0",
+  "description": "A morning geopolitics briefing with an interactive 3D globe, AI summaries and a natural read-aloud voice. Free, local, open source.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win",
+    "setup-voice": "node scripts/setup-voice.js",
+    "test-voice": "node scripts/test-voice.js",
+    "test-pipeline": "node scripts/test-pipeline.js",
+    "setup-kokoro": "node scripts/setup-kokoro.js"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "app.antemeridian.briefing",
+    "productName": "Antemeridian",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "src/**",
+      "server/**",
+      "vendor/**",
+      "assets/**"
+    ],
+    "directories": {
+      "buildResources": "build"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png",
+      "artifactName": "Antemeridian-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.12.1"
+  },
+  "productName": "Antemeridian",
+  "license": "MIT",
+  "author": "Antemeridian contributors",
+  "homepage": "https://github.com/YOUR-GITHUB-USERNAME/antemeridian",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YOUR-GITHUB-USERNAME/antemeridian.git"
+  },
+  "bugs": {
+    "url": "https://github.com/YOUR-GITHUB-USERNAME/antemeridian/issues"
+  },
+  "keywords": [
+    "geopolitics",
+    "news",
+    "briefing",
+    "electron",
+    "globe",
+    "three.js",
+    "ollama",
+    "claude",
+    "text-to-speech"
+  ]
+}
