@@ -12,8 +12,8 @@
     "setup-kokoro": "node scripts/setup-kokoro.js"
   },
   "devDependencies": {
-    "electron": "^45.8.2",
-    "electron-builder": "^26.18.0"
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
   },
   "build": {
     "appId": "app.antemeridian.briefing",
@@ -41,18 +41,18 @@
     }
   },
   "dependencies": {
-    "fast-xml-parser": "^5.12.1"
+    "fast-xml-parser": "^4.5.7"
   },
   "productName": "Antemeridian",
   "license": "MIT",
   "author": "Antemeridian contributors",
-  "homepage": "https://github.com/YOUR-GITHUB-USERNAME/antemeridian",
+  "homepage": "https://github.com/Styliks/antemeridian",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/YOUR-GITHUB-USERNAME/antemeridian.git"
+    "url": "git+https://github.com/Styliks/antemeridian.git"
   },
   "bugs": {
-    "url": "https://github.com/YOUR-GITHUB-USERNAME/antemeridian/issues"
+    "url": "https://github.com/Styliks/antemeridian/issues"
   },
   "keywords": [
     "geopolitics",

@@ -4,11 +4,6 @@
 
 *Antemeridian means "before noon" (the "a.m." in a.m./p.m.).* Free, open source (MIT), no accounts, no telemetry.
 
-<!-- Add screenshots to docs/screenshots/ and uncomment:
-![Globe view](docs/screenshots/globe.png)
-![Résumé page](docs/screenshots/resume.png)
--->
-
 ## What it does
 
 - **Live briefing** from 22+ news and analysis feeds (UN News, BBC, Al Jazeera, DW, Guardian, Foreign Affairs, Chatham House, Crisis Group, ...). Reuters and AP are optional (via Google News). Add your own RSS feeds in Settings.
