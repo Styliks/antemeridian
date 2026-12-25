@@ -284,6 +284,7 @@ async function boot() {
   await wireAudio(); show(B); uiLoop();
   if (info && info.configured) { if (B.isMock || Date.now() - Date.parse(B.generatedAt) > (info.autoRefreshHours || 6) * 3600e3) refresh(); }
   else if (info) $('status').textContent = 'Showing sample data. Open Settings to add your AI model, then press Refresh.';
+  else $('status').innerHTML = '<a href="https://github.com/Styliks/antemeridian/releases/latest" target="_blank" rel="noopener" style="color:var(--red)">Web demo with sample data · download the desktop app for live news ↗</a>';
 }
 
 $('t-globe').onclick = () => setTab('globe'); $('t-memo').onclick = () => setTab('memo');

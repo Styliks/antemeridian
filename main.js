@@ -49,14 +49,20 @@ ipcMain.handle('tts:speak', (e, text, ep, speed) => queue(async () => {
 }));
 
 // ---------- live briefing data ----------
-const { getConfig, saveSettings } = require('./server/config'), { FEEDS, feedOn } = require('./server/feeds'), { complete } = require('./server/llm');
+const { detectOllama } = require('./server/detect'), { getConfig, saveSettings } = require('./server/config'), { FEEDS, feedOn } = require('./server/feeds'), { complete } = require('./server/llm');
 const { run, readCache, writeCache, listBriefings, loadBriefing, localDate } = require('./server/pipeline');
-let running = false;
-ipcMain.handle('data:info', () => { const c = getConfig(cfgDirs()); return { configured: c.configured, provider: c.provider, model: c.model, folder: app.getPath('userData'), autoRefreshHours: c.autoRefreshHours, captions: c.captions, globeStyle: c.globeStyle }; });
+let running = false, detCache = { t: 0, v: null };
+// the app's AI settings; if none are set but Ollama is running on this PC, use it (cached for a minute)
+async function resolveConfig() {
+  const c = getConfig(cfgDirs()); if (c.configured) return c;
+  if (Date.now() - detCache.t > 60000) detCache = { t: Date.now(), v: await detectOllama(c) };
+  return detCache.v ? { ...c, ...detCache.v } : c;
+}
+ipcMain.handle('data:info', async () => { const c = await resolveConfig(); return { configured: c.configured, provider: c.provider, model: c.model, folder: app.getPath('userData'), autoRefreshHours: c.autoRefreshHours, captions: c.captions, globeStyle: c.globeStyle }; });
 ipcMain.handle('settings:get', () => { const c = getConfig(cfgDirs()); return { provider: c.provider, model: c.model, memoModel: c.memoModel || '', hasAnthropicKey: !!c.anthropicKey, hasOpenaiKey: !!c.openaiKey, openaiBase: c.openaiBase, ollamaUrl: c.ollamaUrl, maxStories: c.maxStories, maxItems: c.maxItems, tts: c.tts, kokoroVoice: c.kokoroVoice, autoRefreshHours: c.autoRefreshHours, captions: c.captions, globeStyle: c.globeStyle,
   feeds: FEEDS.map(f => ({ name: f.name, optional: !!f.optional, on: feedOn(f, c.feedPrefs) })), customFeeds: c.customFeeds }; });
 ipcMain.handle('settings:set', (e, patch) => { saveSettings(app.getPath('userData'), patch); return true; });
-ipcMain.handle('settings:test', async () => { const c = getConfig(cfgDirs()); try { const out = await complete(c, { system: 'Reply with only this JSON: {"ok":true}', user: 'ping', model: c.model, maxTokens: 40 }); return { ok: true, text: String(out).slice(0, 80) }; } catch (err) { return { ok: false, error: err.message }; } });
+ipcMain.handle('settings:test', async () => { const c = await resolveConfig(); try { const out = await complete(c, { system: 'Reply with only this JSON: {"ok":true}', user: 'ping', model: c.model, maxTokens: 40 }); return { ok: true, text: String(out).slice(0, 80) }; } catch (err) { return { ok: false, error: err.message }; } });
 ipcMain.handle('export:pdf', async (e, html, name) => {
   const win = new BrowserWindow({ show: false });
   try { await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)); const pdf = await win.webContents.printToPDF({ printBackground: true, pageSize: 'A4' });
@@ -70,8 +76,9 @@ ipcMain.handle('data:day', (e, d) => loadBriefing(app.getPath('userData'), Strin
 ipcMain.handle('data:refresh', async (e, opts) => {
   if (running) return { error: 'A refresh is already running' }; running = true;
   try {
-    const cfg = getConfig(cfgDirs());
-    if (!cfg.configured) return { error: 'Not configured yet. Copy .env.example to .env and add your settings (see README).' };
+    const cfg = await resolveConfig();
+    if (!cfg.configured) return { error: 'No AI model is set up yet. Open Settings, choose Ollama (free, on this PC) or enter an API key, then press Refresh.' };
+    if (cfg.autoDetected) e.sender.send('data:progress', `Using Ollama (${cfg.model}) found on this PC. You can change this in Settings.`);
     const dayKey = localDate(Date.now() - (opts && opts.day === 'yesterday' ? 864e5 : 0)), past = listBriefings(app.getPath('userData')).filter(d => d !== dayKey).slice(0, 7).map(d => loadBriefing(app.getPath('userData'), d)).filter(Boolean);
     const b = await run(cfg, { root: __dirname, day: opts && opts.day, past, onProgress: m => e.sender.send('data:progress', m), onPartial: p => e.sender.send('data:partial', p) });
     writeCache(app.getPath('userData'), b); return { briefing: b };

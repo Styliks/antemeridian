@@ -1,6 +1,6 @@
 {
   "name": "antemeridian",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "A morning geopolitics briefing with an interactive 3D globe, AI summaries and a natural read-aloud voice. Free, local, open source.",
   "main": "main.js",
   "scripts": {
@@ -46,7 +46,7 @@
   "productName": "Antemeridian",
   "license": "MIT",
   "author": "Antemeridian contributors",
-  "homepage": "https://github.com/Styliks/antemeridian",
+  "homepage": "https://styliks.github.io/antemeridian/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Styliks/antemeridian.git"

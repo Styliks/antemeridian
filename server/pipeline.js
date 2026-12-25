@@ -27,6 +27,31 @@ const ALIAS = { usa: 'United States of America', us: 'United States of America',
   'central african republic': 'Central African Rep.', 'bosnia and herzegovina': 'Bosnia and Herz.', 'dominican republic': 'Dominican Rep.', eswatini: 'eSwatini', 'west bank': 'Palestine', gaza: 'Palestine', 'palestinian territories': 'Palestine' };
 const normCountries = (list, names) => { const low = new Map(names.map(n => [n.toLowerCase(), n])); return [...new Set((list || []).map(c => { const k = String(c).trim().toLowerCase(); return low.get(k) || low.get(ALIAS[k]?.toLowerCase()); }).filter(Boolean))]; };
 const okPt = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180;
+/* find countries named in a headline/summary (names, demonyms, a few capitals): small AI models often leave involvedCountries empty or call everything "global" */
+const DEMONYM = { chinese: 'China', russian: 'Russia', ukrainian: 'Ukraine', iranian: 'Iran', israeli: 'Israel', indian: 'India', pakistani: 'Pakistan', japanese: 'Japan', taiwanese: 'Taiwan', syrian: 'Syria', lebanese: 'Lebanon', iraqi: 'Iraq', saudi: 'Saudi Arabia',
+  emirati: 'United Arab Emirates', uae: 'United Arab Emirates', turkish: 'Turkey', egyptian: 'Egypt', sudanese: 'Sudan', ethiopian: 'Ethiopia', nigerian: 'Nigeria', polish: 'Poland', german: 'Germany', french: 'France', british: 'United Kingdom', britain: 'United Kingdom', italian: 'Italy', spanish: 'Spain',
+  dutch: 'Netherlands', swedish: 'Sweden', finnish: 'Finland', norwegian: 'Norway', danish: 'Denmark', lithuanian: 'Lithuania', latvian: 'Latvia', estonian: 'Estonia', belarusian: 'Belarus', armenian: 'Armenia', azerbaijani: 'Azerbaijan', kazakh: 'Kazakhstan', afghan: 'Afghanistan', yemeni: 'Yemen',
+  houthi: 'Yemen', houthis: 'Yemen', libyan: 'Libya', somali: 'Somalia', kenyan: 'Kenya', congolese: 'Dem. Rep. Congo', congo: 'Dem. Rep. Congo', venezuelan: 'Venezuela', cuban: 'Cuba', mexican: 'Mexico', brazilian: 'Brazil', argentine: 'Argentina', colombian: 'Colombia', canadian: 'Canada', australian: 'Australia',
+  palestinian: 'Palestine', gaza: 'Palestine', hamas: 'Palestine', hezbollah: 'Lebanon', kremlin: 'Russia', moscow: 'Russia', beijing: 'China', kyiv: 'Ukraine', kiev: 'Ukraine', tehran: 'Iran', taipei: 'Taiwan', pyongyang: 'North Korea', 'north korean': 'North Korea', 'south korean': 'South Korea',
+  american: 'United States of America', americans: 'United States of America', pentagon: 'United States of America', 'white house': 'United States of America', 'united states': 'United States of America', usa: 'United States of America' };
+const AMBIGUOUS = new Set(['Georgia', 'Jordan', 'Chad']);   // also a US state / first name: only counted when the AI listed them
+function makeDetector(names) {
+  const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), pats = [];
+  names.filter(n => !AMBIGUOUS.has(n) && !/[.]/.test(n)).forEach(n => pats.push([new RegExp('\\b' + esc(n) + '\\b', 'i'), n]));
+  Object.entries(DEMONYM).forEach(([k, v]) => { if (names.includes(v)) pats.push([new RegExp('\\b' + esc(k) + '\\b', 'i'), v]); });
+  const us = 'United States of America', uk = 'United Kingdom';
+  return text => { const hits = [];
+    pats.forEach(([re, n]) => { const m = re.exec(text); if (m) hits.push([m.index, n]); });
+    let m = /\b(US|U\.S\.|USA)\b/.exec(text); if (m) hits.push([m.index, us]); m = /\bUK\b/.exec(text); if (m) hits.push([m.index, uk]);
+    return [...new Set(hits.sort((a, b) => a[0] - b[0]).map(h => h[1]))].slice(0, 4); };
+}
+function regionOf(lat, lon) {
+  if (lon < -30) return 'Americas';
+  if ((lon >= 34 && lon <= 63 && lat >= 12 && lat < 42) || (lon >= 25 && lon < 34 && lat >= 22 && lat <= 32)) return 'Middle East';
+  if (lon <= 45 && lat >= 36) return 'Europe';
+  if (lon <= 52 && lat < 37) return 'Africa';
+  return 'Asia-Pacific';
+}
 const TYPES = ['attack', 'cyber', 'reinforcement', 'fortification', 'diplomatic', 'economic', 'other'];
 
 // trigger words: decide which globe animation a story gets
@@ -34,15 +59,15 @@ const LEX = {
   cyber: /\b(cyber\w*|hack(?:ed|ers?|ing)?|ransomware|malware|data breach|ddos|phishing|spyware)\b/gi,
   fortification: /\b(fortif\w*|border (?:wall|fence|barrier)|trench\w*|bunkers?|defen[cs]e lines?|defensive lines?|anti-tank|east shield|dragon'?s teeth)\b/gi,
   attack: /\b(strikes?|struck|airstrikes?|missiles?|drones?|shell(?:ed|ing)|bomb(?:ed|ing|s)?|attack(?:ed|s)?|offensive|killed|clashes?|rockets?)\b/gi,
-  reinforcement: /\b(deploy\w*|troops?|reinforc\w*|mobili[sz]\w*|build-?up|military planning|exercises?|warships?|stationed)\b/gi,
-  diplomatic: /\b(talks|summit|negotiat\w*|ceasefire|cease-fire|treaty|envoys?|diplomat\w*|peace (?:deal|plan|process)|phone call|agreement)\b/gi,
-  economic: /\b(sanction\w*|tariffs?|embargo\w*|trade war|export (?:ban|controls?)|price cap|aid package|frozen assets)\b/gi
+  reinforcement: /\b(deploy\w*|arsenal|missile tests?|weapons? tests?|nuclear tests?|troops?|reinforc\w*|mobili[sz]\w*|build-?up|military planning|exercises?|warships?|stationed)\b/gi,
+  diplomatic: /\b(talks|summit|negotiat\w*|ceasefire|cease-fire|treaty|envoys?|diplomat\w*|ambassadors?|security council|condemn\w*|criticiz\w*|criticis\w*|peace (?:deal|plan|process)|phone call|agreement)\b/gi,
+  economic: /\b(sanction\w*|tariffs?|embargo\w*|trade war|export (?:bans?|controls?|curbs?|restrictions?)|restrict\w*(?: \w+){0,3} exports?|price cap|aid package|frozen assets|blacklist\w*)\b/gi
 };
 function classify(text, llmType) {
   const hit = k => (text.match(LEX[k]) || []).length;
   if (hit('cyber')) return 'cyber'; if (hit('fortification')) return 'fortification';
   if (llmType && llmType !== 'other' && TYPES.includes(llmType)) return llmType;
-  const best = ['attack', 'reinforcement', 'diplomatic', 'economic'].map(k => [k, hit(k)]).sort((a, b) => b[1] - a[1])[0];
+  const best = ['attack', 'reinforcement', 'economic', 'diplomatic'].map(k => [k, hit(k)]).sort((a, b) => b[1] - a[1])[0];
   return best[1] ? best[0] : 'other';
 }
 const clampLat = v => Math.max(-85, Math.min(85, v));
@@ -61,7 +86,7 @@ function synthFlows(type, involved, G, lat, lon) {
 const EXTRACT = (names, count, covered, period = 'the last 24 hours') => `You are the analyst behind Antemeridian, a geopolitics morning briefing. From the numbered news items, choose the ${count} most important geopolitical developments of ${period} (conflict, security, diplomacy, sanctions, major energy or economic shocks with international impact). Merge items about the same event. Use ONLY facts stated in the items: never invent details, numbers, names or quotes. If an item is unclear, say less.${covered.length ? `\nAlready covered, do NOT repeat these: ${covered.join(' | ')}` : ''}
 Return ONLY a JSON object: {"stories":[{"headline":"factual, max 110 chars","caption":"2-4 word on-screen title, e.g. America's State Department","place":"short name of the exact place, max 4 words, or empty","summary":"2-3 neutral sentences for the on-screen card","brief":"for the spoken briefing: ONE or TWO short sentences, max 30 words, serious and direct: who did what, where, the key number. No adjectives, no speculation, never say 'watch for' or 'it remains to be seen'","eventType":"attack|cyber|reinforcement|fortification|diplomatic|economic|other","scope":"local|global","region":"Europe|Americas|Middle East|Africa|Asia-Pacific|Global","country":"primary country","involvedCountries":["exact names from the list"],"tags":["2-3 short tags"],"lat":number,"lon":number,"flows":[{"from":[lat,lon],"to":[lat,lon]}],"items":[item numbers used]}]}
 eventType: attack = strikes, shelling, missiles, drones, bombings, clashes; cyber = hacks and cyber attacks; reinforcement = troop or force deployments, build-ups, mobilisation, exercises; fortification = building or strengthening defences: border walls or fences, trenches, bunkers, defensive lines (flows = the two ends of the fortified line); diplomatic = talks, summits, meetings, calls, treaties, ceasefire negotiations (flows = between the countries involved); economic = sanctions, tariffs, embargoes, aid packages, trade measures (flows = from the country acting to the target); other = anything else (flows []).
-scope: "global" ONLY if the story has no single place (worldwide markets, climate, a global summit); then lat/lon may be 0 and flows [].
+scope: use "local" whenever any country, city or group from a country is named, and list every country in involvedCountries. Use "global" ONLY for stories with no country at all (worldwide markets, climate); then lat/lon may be 0 and flows [].
 Rules: "items" is a list of the item numbers shown in square brackets, e.g. [3,7]. lat and lon are plain numbers like 49.0 and 32.0. flows: up to 3 arrows with approximate coordinates of places named in the items.
 Example of one story: {"headline":"Russia launches drone barrage on Ukraine","caption":"Drone barrage","place":"Kyiv","summary":"Ukraine says it shot down most of the drones. Strikes hit energy sites in several regions.","brief":"Russia fired 162 drones at Ukraine overnight. Strikes hit energy sites in several regions.","eventType":"attack","scope":"local","region":"Europe","country":"Ukraine","involvedCountries":["Russia","Ukraine"],"tags":["War","Drones"],"lat":49.0,"lon":32.0,"flows":[{"from":[53.2,34.4],"to":[50.45,30.5]}],"items":[3,7]}
 Order stories by importance. Valid country names: ${names.join('; ')}`;
@@ -92,7 +117,7 @@ function attachHistory(stories, past) {
       if (m) s.history.push({ date: b.forDate, headline: m.headline, url: m.url, source: m.source }); if (s.history.length >= 3) break; } });
 }
 function build(parsed, ctx, startId) {
-  const { items, names, centers, G } = ctx;
+  const { items, names, centers, G } = ctx, detect = ctx.detect || makeDetector(names), real = q => okPt(q) && (Math.abs(q[0]) > .01 || Math.abs(q[1]) > .01);
   const list0 = Array.isArray(parsed) ? parsed : parsed.stories || parsed.Stories || Object.values(parsed).find(Array.isArray) || [];
   const best = h => { const w = words(h); let b = null, sc = 0; items.forEach(i => { const o = [...words(i.title)].filter(x => w.has(x)).length; if (o > sc) { sc = o; b = i; } }); return b; };
   const num = v => { const n = typeof v === 'string' ? parseFloat(v) : v; return Number.isFinite(n) ? n : NaN; };
@@ -107,18 +132,20 @@ function build(parsed, ctx, startId) {
     if (!used.length) continue;
     // fact check: other outlets that reported the same event count as corroboration
     used = used.concat(items.filter(i => !used.includes(i) && sharedN(i.title, s.headline) >= 3 && overlap(i.title, s.headline) >= .5)).slice(0, 8);
-    const nSrc = new Set(used.map(u => u.source)).size, p = used[0], summary = s.summary || p.summary || s.headline, involved = normCountries([...(s.involvedCountries || []), s.country], names);
-    const global = String(s.scope).toLowerCase() === 'global' || (s.region === 'Global' && !involved.length);
+    const nSrc = new Set(used.map(u => u.source)).size, p = used[0], summary = s.summary || p.summary || s.headline, listed = normCountries([...(s.involvedCountries || []), s.country], names), involved = [...new Set([...listed, ...detect(`${s.headline} ${summary}`)])].slice(0, 4);
+    // "global" only when no country is involved at all (the small models label far too many stories global)
+    const global = !involved.length && (String(s.scope).toLowerCase() === 'global' || s.region === 'Global');
     let [lat, lon] = pt([s.lat ?? s.latitude, s.lon ?? s.lng ?? s.longitude]), flows = (s.flows || []).map(f => ({ from: pt(f.from), to: pt(f.to) })).filter(f => okPt(f.from) && okPt(f.to)).slice(0, 3);
-    if (!global && !okPt([lat, lon])) [lat, lon] = flows[0]?.to || centers[involved[0]] || [NaN, NaN];
-    if (!global && !okPt([lat, lon])) continue;
+    if (!global && !real([lat, lon])) [lat, lon] = flows[0]?.to || centers[involved[0]] || [NaN, NaN];
+    if (!global && !real([lat, lon])) continue;
+    if (!global && involved.length) { const nr = involved.map(n => G.nearest(n, lat, lon)).filter(Boolean); if (nr.length && Math.min(...nr.map(x => x.dist)) > 25) [lat, lon] = centers[involved[0]]; }   // the AI's point is nowhere near the countries it named
     if (global) { lat = 10; lon = -35; flows = []; }
     const type = classify(`${s.headline} ${summary}`, s.eventType);
     // arrows must start on land: move an origin that lies more than 1.5° from every involved country to the nearest border or coast
     if (!global && type !== 'fortification' && involved.length) flows = flows.map(f => { const c = involved.map(n => G.nearest(n, f.from[0], f.from[1])).filter(Boolean).sort((x, y) => x.dist - y.dist)[0]; return c && c.dist > 1.5 ? { ...f, from: c.pt } : f; });
     if (!global && type !== 'other' && !flows.length) flows = synthFlows(type, involved, G, lat, lon);
     if (out.some(o => similar(o.headline, s.headline))) continue;
-    out.push({ _used: used, id: 's' + (startId + out.length), caption: String(s.caption || '').slice(0, 40), place: global ? '' : String(s.place || '').slice(0, 40), confidence: nSrc >= 3 ? 'confirmed' : nSrc === 2 ? 'corroborated' : 'single', sourceCount: nSrc, eventType: type, scope: global ? 'global' : 'local', country: global ? 'Global' : (s.country || involved[0] || ''), region: global ? 'Global' : (s.region || 'Global'), lat, lon, zoom: 2.1, involvedCountries: global ? [] : involved, tags: [].concat(s.tags || []).slice(0, 3),
+    out.push({ _used: used, id: 's' + (startId + out.length), caption: String(s.caption || '').slice(0, 40), place: global ? '' : String(s.place || '').slice(0, 40), confidence: nSrc >= 3 ? 'confirmed' : nSrc === 2 ? 'corroborated' : 'single', sourceCount: nSrc, eventType: type, scope: global ? 'global' : 'local', country: global ? 'Global' : (normCountries([s.country], names)[0] ? s.country : involved[0] || s.country || ''), region: global ? 'Global' : (s.region && s.region !== 'Global' ? s.region : regionOf(lat, lon)), lat, lon, zoom: 2.1, involvedCountries: global ? [] : involved, tags: [].concat(s.tags || []).slice(0, 3),
       headline: String(s.headline).slice(0, 140), summary, brief: s.brief ? String(s.brief) : (summary.match(/^.*?[.!?](\s|$)/) || [summary])[0].trim(), source: p.source, published: used.map(u => u.published).sort().pop(), url: p.link, photo: used.find(u => u.image)?.image || null,
       sources: [...new Map(used.map(u => [u.link, { source: u.source, url: u.link, title: u.title }])).values()], flows });
   }
@@ -178,4 +205,4 @@ function readCache(dir) {
   const l = listBriefings(dir); if (l.length) return loadBriefing(dir, l[0]);
   try { const b = JSON.parse(fs.readFileSync(path.join(dir, 'briefing-latest.json'), 'utf8')); writeCache(dir, b); return b; } catch { return null; }   // older versions
 }
-module.exports = { tidyBody, attachHistory, geoIndex, geoCenters, run, readCache, writeCache, listBriefings, loadBriefing, localDate, normCountries, countryNames, classify, build };
+module.exports = { makeDetector, regionOf, tidyBody, attachHistory, geoIndex, geoCenters, run, readCache, writeCache, listBriefings, loadBriefing, localDate, normCountries, countryNames, classify, build };

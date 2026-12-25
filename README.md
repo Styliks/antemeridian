@@ -4,6 +4,13 @@
 
 *Antemeridian means "before noon" (the "a.m." in a.m./p.m.).* Free, open source (MIT), no accounts, no telemetry.
 
+**[Try the web demo](https://styliks.github.io/antemeridian/)** (sample data, runs in your browser) · **[Download for Windows](https://github.com/Styliks/antemeridian/releases/latest)**
+
+<!-- Add screenshots to docs/screenshots/ and uncomment:
+![Globe view](docs/screenshots/globe.png)
+![Résumé page](docs/screenshots/resume.png)
+-->
+
 ## What it does
 
 - **Live briefing** from 22+ news and analysis feeds (UN News, BBC, Al Jazeera, DW, Guardian, Foreign Affairs, Chatham House, Crisis Group, ...). Reuters and AP are optional (via Google News). Add your own RSS feeds in Settings.
@@ -63,6 +70,9 @@ Settings can also come from a `.env` file (copy `.env.example`); the Settings sc
 - This is a reading aid, not an intelligence product. Do not base decisions on it.
 - Borders follow Natural Earth's default view; disputed areas are drawn as in that dataset.
 - Only headlines, short AI summaries and links are shown; full articles are never copied. Respect each publisher's terms.
+
+## Code signing policy
+Windows installers are currently unsigned (the project is applying to the SignPath Foundation's free open-source program). Details, team roles and the planned attribution are in [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md). Privacy details are in [PRIVACY.md](PRIVACY.md).
 
 ## Project layout
 
